@@ -1,0 +1,9 @@
+*.exe
+*.msi
+*.log
+*.spec
+*.wixpdb
+build/
+dist/
+__pycache__/
+.deps_ok

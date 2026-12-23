@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- by Ptijoy -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="SpecGraph" Manufacturer="Joy" Version="1.1.35712" UpgradeCode="1A5BE709-D54A-4924-BA71-959AC15A0890"
+           Scope="perUser" Language="1036" Compressed="yes">
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Une version plus recente de SpecGraph est deja installee." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="AppIcon.ico" SourceFile="specgraph.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="SpecGraph" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+    <Component Id="AppComponent" Directory="INSTALLFOLDER" Guid="94645B0D-7E5E-56EB-9530-0648F0E91B83">
+      <File Id="SpecGraphExe" Source="dist\SpecGraph.exe" KeyPath="no" />
+      <RegistryValue Root="HKCU" Key="Software\SpecGraph" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      <RemoveFolder Id="RemoveInstallDir" Directory="INSTALLFOLDER" On="uninstall" />
+    </Component>
+    <Component Id="StartMenuComponent" Directory="ProgramMenuFolder" Guid="*">
+      <Shortcut Id="StartMenuShortcut" Name="SpecGraph" Description="Analyseur de spectre audio"
+                Target="[INSTALLFOLDER]SpecGraph.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+      <RegistryValue Root="HKCU" Key="Software\SpecGraph" Name="startmenu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="DesktopComponent" Directory="DesktopFolder" Guid="*">
+      <Shortcut Id="DesktopShortcut" Name="SpecGraph" Description="Analyseur de spectre audio"
+                Target="[INSTALLFOLDER]SpecGraph.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+      <RegistryValue Root="HKCU" Key="Software\SpecGraph" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Feature Id="Main" Title="SpecGraph" Level="1">
+      <ComponentRef Id="AppComponent" />
+      <ComponentRef Id="StartMenuComponent" />
+      <ComponentRef Id="DesktopComponent" />
+    </Feature>
+  </Package>
+</Wix>
