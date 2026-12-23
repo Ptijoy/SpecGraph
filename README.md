@@ -26,3 +26,18 @@ Avec le SDK .NET, après la compilation du .exe :
 dotnet tool install --global wix --version 5.0.2
 wix build SpecGraph.wxs -arch x64 -o SpecGraph.msi
 ```
+
+## Télécharger
+
+Va dans [Releases](https://github.com/Ptijoy/SpecGraph/releases) et prends `SpecGraph.exe` (sans installation) ou `SpecGraph.msi` (installateur).
+
+## Pas de signature : l'avertissement est normal
+
+Les `.exe` et `.msi` de ce projet **ne sont pas signés** (un certificat de signature est payant).
+Windows SmartScreen peut afficher « Windows a protégé votre ordinateur », et certains antivirus
+peuvent signaler un programme non signé et peu téléchargé (faux positif).
+
+- SmartScreen : **Informations complémentaires → Exécuter quand même**.
+- Télécharge uniquement depuis la page [Releases](https://github.com/Ptijoy/SpecGraph/releases) de ce dépôt.
+- Pour vérifier un fichier, compare son empreinte : `Get-FileHash .\SpecGraph.exe -Algorithm SHA256`
+- En cas de doute, ne désactive pas ton antivirus : compile toi-même depuis le code source.
