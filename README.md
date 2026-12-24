@@ -1,43 +1,45 @@
 # SpecGraph
 
+**English** · [Français](README.fr.md)
+
 *by Ptijoy*
 
-Analyseur de spectre audio pour Windows : plus de 200 visualiseurs, média en cours, rythme (BPM)
-et plein écran sans changement de résolution.
+Audio spectrum analyser for Windows: more than 200 visualisers, now-playing media, tempo (BPM)
+and full screen without changing the resolution. The interface is in French.
 
-Tout se règle à la souris (bouton réglages en haut à droite). `F1` affiche les raccourcis.
+Everything is adjusted with the mouse (settings button at the top right). `F1` shows the shortcuts.
 
-## Lancer sans compiler
+## Running without building
 
-Double-cliquez sur `Lancer_SpecGraph.bat` (installe les modules au premier lancement).
+Double-click `Lancer_SpecGraph.bat` (installs the modules on first launch).
 
-## Compiler le .exe
+## Building the .exe
 
 ```
 python -m pip install pygame numpy soundcard pyinstaller pillow winsdk
 python -m PyInstaller --noconfirm --onefile --noconsole --name SpecGraph --icon specgraph.ico --collect-all soundcard --collect-all winsdk --hidden-import specgraph_viz specgraph.py
 ```
 
-## Créer le .msi
+## Creating the .msi
 
-Avec le SDK .NET, après la compilation du .exe :
+With the .NET SDK, after building the .exe:
 
 ```
 dotnet tool install --global wix --version 5.0.2
 wix build SpecGraph.wxs -arch x64 -o SpecGraph.msi
 ```
 
-## Télécharger
+## Download
 
-Va dans [Releases](https://github.com/Ptijoy/SpecGraph/releases) et prends `SpecGraph.exe` (sans installation) ou `SpecGraph.msi` (installateur).
+Go to [Releases](https://github.com/Ptijoy/SpecGraph/releases) and get `SpecGraph.exe` (no installation) or `SpecGraph.msi` (installer).
 
-## Pas de signature : l'avertissement est normal
+## Not signed: the warning is expected
 
-Les `.exe` et `.msi` de ce projet **ne sont pas signés** (un certificat de signature est payant).
-Windows SmartScreen peut afficher « Windows a protégé votre ordinateur », et certains antivirus
-peuvent signaler un programme non signé et peu téléchargé (faux positif).
+This project's `.exe` and `.msi` files are **not signed** (a signing certificate costs money).
+Windows SmartScreen may show "Windows protected your PC", and some antivirus programs
+may flag an unsigned, rarely downloaded program (false positive).
 
-- SmartScreen : **Informations complémentaires → Exécuter quand même**.
-- Télécharge uniquement depuis la page [Releases](https://github.com/Ptijoy/SpecGraph/releases) de ce dépôt.
-- Pour vérifier un fichier, compare son empreinte : `Get-FileHash .\SpecGraph.exe -Algorithm SHA256`
-- En cas de doute, ne désactive pas ton antivirus : compile toi-même depuis le code source.
+- SmartScreen: **More info → Run anyway**.
+- Only download from this repository's [Releases](https://github.com/Ptijoy/SpecGraph/releases) page.
+- To check a file, compare its hash: `Get-FileHash ./SpecGraph.exe -Algorithm SHA256`
+- If in doubt, do not disable your antivirus: build it yourself from the source code.
