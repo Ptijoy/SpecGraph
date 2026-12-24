@@ -33,6 +33,15 @@ wix build SpecGraph.wxs -arch x64 -o SpecGraph.msi
 
 Va dans [Releases](https://github.com/Ptijoy/SpecGraph/releases) et prends `SpecGraph.exe` (sans installation) ou `SpecGraph.msi` (installateur).
 
+## Mises à jour
+
+Au démarrage, SpecGraph demande à GitHub s'il existe une version plus récente (désactivable dans
+Réglages → Options → **Mises à jour**). Un clic télécharge le fichier, vérifie son empreinte SHA-256,
+l'installe et relance l'application. Depuis les sources, le bouton ouvre la page de téléchargement.
+
+Pour publier une version : augmenter `VERSION` dans `specgraph.py`, compiler, puis créer une release dont le tag
+est ce numéro (`v1.1.0`) avec `SpecGraph.exe` et `SpecGraph.msi`.
+
 ## Pas de signature : l'avertissement est normal
 
 Les `.exe` et `.msi` de ce projet **ne sont pas signés** (un certificat de signature est payant).
