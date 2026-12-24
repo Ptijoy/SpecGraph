@@ -9,6 +9,13 @@ et plein écran sans changement de résolution.
 
 Tout se règle à la souris (bouton réglages en haut à droite). `F1` affiche les raccourcis.
 
+## Fond d'écran animé
+
+Touche `W` (ou Réglages → Options → **Fond d'écran**) : le visualiseur passe derrière les icônes du bureau,
+sur l'écran où se trouve la fenêtre. Double-clic sur l'icône près de l'horloge pour revenir, clic droit pour
+le menu. Le rendu se met en pause quand une fenêtre agrandie ou en plein écran le cache.
+Pour démarrer directement ainsi : `SpecGraph.exe --wallpaper`.
+
 ## Lancer sans compiler
 
 Double-cliquez sur `Lancer_SpecGraph.bat` (installe les modules au premier lancement).
