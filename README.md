@@ -9,6 +9,13 @@ and full screen without changing the resolution. The interface is in French.
 
 Everything is adjusted with the mouse (settings button at the top right). `F1` shows the shortcuts.
 
+## Live wallpaper
+
+Press `W` (or Settings → Options → **Fond d'écran**): the visualiser moves behind the desktop icons, on the
+monitor the window is on. Double-click the icon near the clock to come back, right-click it for the menu.
+Rendering pauses while a maximised or full-screen window covers it.
+To start this way: `SpecGraph.exe --wallpaper`.
+
 ## Running without building
 
 Double-click `Lancer_SpecGraph.bat` (installs the modules on first launch).

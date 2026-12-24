@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+import sys
 import threading
 import time
 import traceback
@@ -21,6 +22,8 @@ from datetime import datetime, timezone
 import numpy as np
 import pygame
 import ctypes.util
+
+import specgraph_wall as wall
 
 # --- Correctif exe Windows : « did not manage to locate a library called 'ole32' » --------
 # Dans l'exe, ctypes ne retrouve pas les DLL système ; on lui indique où elles sont.
@@ -986,6 +989,8 @@ class App:
 
         self.running = True
         self.fullscreen = False
+        self.wall = self.tray = None  # mode fond d'écran
+        self.wall_req, self.wall_chk = False, 0.0
         self.hud = True
         self.tab = 0
         self.panel_t, self.panel_open = 0.0, False
@@ -1091,6 +1096,85 @@ class App:
             self.cursor_visible = True
         self.last_move = time.time()
         self.apply_size()
+
+    # ---------- fond d'écran
+    def toggle_wall(self):
+        if self.wall:
+            self.leave_wall()
+        else:
+            self.enter_wall()
+
+    def enter_wall(self):
+        if not wall.SUPPORTED:
+            self.toast("Le mode fond d'écran nécessite Windows")
+            return
+        if self.fullscreen:
+            self.toggle_fs()
+        w, tray = wall.Wallpaper(), wall.Tray()
+        ok = False
+        try:  # sans icône près de l'horloge, impossible d'en sortir : on n'y entre pas
+            ok = tray.open() and w.attach(pygame.display.get_wm_info()["window"])
+        except Exception:
+            log_exc("fond d'écran")
+        if not ok:
+            w.detach()
+            tray.close()
+            self.toast("Mode fond d'écran indisponible sur ce bureau", 4)
+            return
+        self.wall, self.tray = w, tray
+        self._hud0, self.hud = self.hud, False
+        self.lib_open = self.thm_open = self.help = self.panel_open = False
+        self.panel_t = 0.0
+        self.vdrag = self.mdown = False
+        self.apply_size()
+
+    def leave_wall(self):
+        w, tray, self.wall, self.tray = self.wall, self.tray, None, None
+        try:
+            if w.alive():
+                w.detach()
+            else:
+                self.new_window()
+        finally:
+            tray.close()
+        self.hud, self._top = self._hud0, False
+        self.last_move = time.time()
+        pygame.event.pump()
+        self.apply_size()
+
+    def update_wall(self):
+        """Commandes de l'icône et suivi du bureau. Renvoie False s'il est inutile de dessiner."""
+        while self.wall and self.tray.cmds:
+            cmd = self.tray.cmds.popleft()
+            if cmd == "exit":
+                self.leave_wall()
+            elif cmd == "next":
+                self.cfg["viz"] = (self.cfg["viz"] + 1) % len(VIZ)
+            elif cmd == "rand":
+                self.rand_viz(True)
+            elif cmd == "quit":
+                self.running = False
+        if not self.wall:
+            return True
+        now = time.time()
+        if now - self.wall_chk > 1:
+            self.wall_chk = now
+            if self.wall.alive():
+                self.wall.fit()
+            elif wall.desktop_ready():
+                self.new_window()
+                if not self.wall.attach(pygame.display.get_wm_info()["window"]):
+                    self.leave_wall()
+                    return True
+                self.apply_size()
+        return self.wall.alive() and not self.wall.covered()
+
+    def new_window(self):
+        """Recrée la fenêtre : un redémarrage de l'Explorateur la détruit avec l'ancien bureau."""
+        pygame.display.quit()
+        pygame.display.init()
+        self.win = pygame.display.set_mode((1280, 760), pygame.RESIZABLE)
+        pygame.display.set_caption(self.caption)
 
     def toast(self, msg, secs=2.6):
         self.toasts = [(msg, time.time() + secs)]
@@ -1263,6 +1347,8 @@ class App:
             self.help = not self.help
         elif k == pygame.K_F12:
             self.shot_req = True
+        elif k == pygame.K_w:
+            self.wall_req = True
         elif k == pygame.K_t:
             c["topmost"] = not c["topmost"]
             self.toast("Toujours au premier plan : " + ("activé" if c["topmost"] else "désactivé"))
@@ -1553,7 +1639,8 @@ class App:
             y = self.seg_row(s, ox, y, cw, "Limite d'images par seconde", ["30", "60", "120"], "fps_cap", act)
             hw = (cw - 6) // 2
             for i, (label, what) in enumerate((("Plein écran", "fs"), ("Capture (F12)", "shot"),
-                                                ("Raccourcis (F1)", "help"), ("Réinitialiser", "reset"))):
+                                                ("Raccourcis (F1)", "help"), ("Réinitialiser", "reset"),
+                                                ("Fond d'écran (W)", "wall"))):
                 r = pygame.Rect(ox + (i % 2) * (hw + 6), y + 6 + (i // 2) * 42, hw, 34)
                 if self.button(s, r, label, act):
                     if what == "fs":
@@ -1562,6 +1649,8 @@ class App:
                         self.shot_req = True
                     elif what == "help":
                         self.help = True
+                    elif what == "wall":
+                        self.wall_req = True
                     else:
                         self.reset()
         if act and rect.collidepoint(self.mpos) and self.mclick:
@@ -1706,6 +1795,7 @@ class App:
     def draw_help(self, s):
         rows = [("Tab / S", "Ouvrir ou fermer le panneau de réglages"),
                 ("F / F11 / Alt+Entrée", "Plein écran (ou double-clic)"),
+                ("W", "Mettre en fond d'écran (retour : icône près de l'horloge)"),
                 ("H", "Masquer toute l'interface"),
                 ("V / ← →", "Visualiseur suivant / précédent"),
                 ("L", "Catalogue des styles (recherche, clic droit : favori)"),
@@ -2144,9 +2234,14 @@ class App:
         if self.fs_req:
             self.fs_req = False
             self.toggle_fs()
+        if self.wall_req:
+            self.wall_req = False
+            self.toggle_wall()
+        if self.wall and not self.update_wall():
+            return
         if self.win.get_size() != self._wsz or c["quality"] != self._q:
             self.apply_size()
-        if c["topmost"] != self._top:
+        if c["topmost"] != self._top and not self.wall:
             self._top = c["topmost"]
             try:
                 win_topmost(self._top)
@@ -2345,7 +2440,7 @@ class App:
     def update_icon(self, dt, lut):
         """Icône de la barre des tâches animée : les barres suivent la musique et la palette."""
         self.icon_t = getattr(self, "icon_t", 0.0) + dt
-        if self.icon_t < 0.11 or not self.cfg.get("anim_icon", True):
+        if self.icon_t < 0.11 or self.wall or not self.cfg.get("anim_icon", True):
             return
         self.icon_t = 0.0
         try:
@@ -2459,6 +2554,11 @@ class App:
 
     def shutdown(self):
         try:
+            if self.wall:
+                self.leave_wall()
+        except Exception:
+            log_exc("fond d'écran")
+        try:
             if self.fullscreen:
                 win_fullscreen(False, self._fs_state)
         except Exception:
@@ -2492,4 +2592,6 @@ class App:
 
 
 if __name__ == "__main__":
-    App().run()
+    app = App()
+    app.wall_req = "--wallpaper" in sys.argv[1:]  # pratique dans un raccourci de démarrage
+    app.run()
