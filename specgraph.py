@@ -142,6 +142,9 @@ except Exception:
     except Exception:
         _MM = None
 
+from specgraph_update import Updater
+
+VERSION = "1.0.0"  # à augmenter à chaque version, identique au tag GitHub (sans le « v »)
 SAMPLE_RATE = 44100
 FFT_SIZE = 4096
 F_MIN, F_MAX = 30, 16000
@@ -153,7 +156,8 @@ DEFAULTS = dict(viz=0, bg=0, pal=0, mode="system", device="", gain=1.0, smooth=0
                 color_mode=0, peak_style=0, peak_fall=1.0, reflect=False, sym=False,
                 fmin=30, fmax=16000, fps=False, beat_flash=0.35, bpm=True,
                 topmost=False, quality=0, fps_cap=1, slots=[None, None, None],
-                cine=0.25, particles=False, splash=True, autorot=0.2, mono=False, paper=False, look=4, favs=[])
+                cine=0.25, particles=False, splash=True, autorot=0.2, mono=False, paper=False, look=4, favs=[],
+                update_check=True)
 
 PRESETS = [
     ("Néon", dict(viz=0, bg=0, pal=0, glow=0.8, bar_style=0, bar_round=0.5, bar_width=0.74,
@@ -978,6 +982,9 @@ class App:
         self.media.start()
         self.ana_key = self.ana_params()
         self.ana = Analyzer(*self.ana_key)
+        self.upd, self.upd_told = Updater(VERSION, log_exc), False
+        if self.cfg["update_check"]:
+            self.upd.check()
 
         self.bgs = [Background()]
         self.cfg["viz"] %= len(VIZ)
@@ -1564,6 +1571,15 @@ class App:
                         self.help = True
                     else:
                         self.reset()
+            y += 6 + (i // 2 + 1) * 42
+            head("MISES À JOUR", y + 4)
+            y += 28
+            y = self.toggle_row(s, ox, y, cw, "Vérifier au démarrage", "update_check", act)
+            if self.button(s, pygame.Rect(ox, y, cw, 34), self.upd.label(), act, self.upd.state == "available"):
+                if self.upd.state == "available":
+                    self.upd.install()
+                else:
+                    self.upd.check()
         if act and rect.collidepoint(self.mpos) and self.mclick:
             self.mclick = False
 
@@ -2153,6 +2169,12 @@ class App:
             except Exception:
                 log_exc("toujours au premier plan")
 
+        if self.upd.state == "available" and not self.upd_told and not self.lib_open:
+            self.upd_told = True
+            self.toast(f"SpecGraph {self.upd.latest} est disponible : Réglages → Options", 7)
+        elif self.upd.state == "ready":  # l'installation se fait après la fermeture
+            self.running = False
+
         inf = self.media.info
         ttl = f"{inf['title']} – {inf['artist']} · SpecGraph" if inf["available"] and inf["title"] else "SpecGraph"
         if ttl != self.caption:
@@ -2489,6 +2511,7 @@ class App:
                     break
                 time.sleep(0.05)
         self.shutdown()
+        self.upd.finish()
 
 
 if __name__ == "__main__":
